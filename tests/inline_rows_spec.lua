@@ -256,17 +256,22 @@ describe('rows below inline text of other plugins', function()
         })
     end)
 
-    it('wrapped line puts rows after its last screen row', function()
-        setup({ ('word '):rep(18) .. '$x$ end', 'next' })
-        vim.wo.wrap = true
-        image(0, '$x$', 2, 2)
+    it('counts text another plugin hides across a line break', function()
+        setup({ 'then $a', '=0$ does $x$ end', 'next' })
+        vim.api.nvim_buf_set_extmark(0, ns, 0, 5, {
+            end_row = 1,
+            end_col = 3,
+            conceal = '',
+            virt_text = { { '1111', 'Normal' } },
+            virt_text_pos = 'inline',
+        })
+        image(1, '$x$', 2, 2)
         update()
         util.assert_screen({
-            ('word '):rep(16):sub(1, 79),
-            'word word 11 end',
-            '          22',
+            'then 1111',
+            ' does 11 end',
+            '      22',
             'next',
         })
-        vim.wo.wrap = false
     end)
 end)

@@ -45,6 +45,21 @@ describe('table with other plugins marks', function()
         })
     end)
 
+    it('relays out for a change inside the debounce', function()
+        image()
+        update()
+        vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+        update()
+        vim.wait(300)
+        util.assert_screen({
+            '┌───────┬───┐',
+            '│ A     │ B │',
+            '├───────┼───┤',
+            '│ $x^2$ │ y │',
+            '└───────┴───┘',
+        })
+    end)
+
     it('ignores a mark whose text was deleted', function()
         image()
         update()

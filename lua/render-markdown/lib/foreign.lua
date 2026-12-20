@@ -33,18 +33,21 @@ function M.get(buf, ns, range)
         local row, col = extmark[2], extmark[3]
         local details = extmark[4] or {}
         if details.ns_id ~= ns and not details.invalid then
-            local single = (details.end_row or row) == row
-            local conceal = single and details.conceal or nil
+            local end_row = details.end_row or row
             local inline = details.virt_text_pos == 'inline'
             local line = inline and details.virt_text or nil
-            if conceal or line then
-                result[#result + 1] = {
-                    row = row,
-                    col = col,
-                    end_col = details.end_col or col,
-                    conceal = conceal,
-                    line = line,
-                }
+            for r = row, details.conceal and end_row or row do
+                local first, last = r == row, r == end_row
+                if details.conceal or line then
+                    result[#result + 1] = {
+                        row = r,
+                        col = first and col or 0,
+                        end_col = last and (details.end_col or col)
+                            or vim.v.maxcol,
+                        conceal = details.conceal,
+                        line = first and line or nil,
+                    }
+                end
             end
         end
     end

@@ -1,5 +1,4 @@
 local display = require('render-markdown.lib.display')
-local env = require('render-markdown.lib.env')
 local str = require('render-markdown.lib.str')
 
 ---@class render.md.rows.Segment
@@ -41,9 +40,6 @@ function M.lines(context, row, items, own)
         end_col = #text,
         text = text,
     }
-    local wrap = env.win.get(context.win, 'wrap')
-    local window = env.win.width(context.win)
-
     ---@param col integer
     ---@return integer
     local function column(col)
@@ -58,7 +54,7 @@ function M.lines(context, row, items, own)
                 result = result - str.width(hidden)
             end
         end
-        return wrap and result % window or result
+        return result
     end
 
     local background = nil ---@type render.md.mark.Hl?
