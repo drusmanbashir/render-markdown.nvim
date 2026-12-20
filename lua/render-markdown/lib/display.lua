@@ -60,6 +60,9 @@ function M.line(context, body)
     for _, value in ipairs(inline) do
         boundary(value.col)
     end
+    for _, insert in ipairs(highlights.inserts) do
+        boundary(insert.col)
+    end
     for _, range in ipairs(highlights.groups) do
         boundary(range[1])
         boundary(range[2])
@@ -78,6 +81,11 @@ function M.line(context, body)
         for _, value in ipairs(inline) do
             if value.col == col then
                 line:extend(value.line)
+            end
+        end
+        for _, insert in ipairs(highlights.inserts) do
+            if insert.col == col then
+                line:extend(insert.line)
             end
         end
         local groups = { context.config.padding.highlight } ---@type render.md.mark.Hl[]

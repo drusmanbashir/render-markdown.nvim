@@ -45,6 +45,7 @@ function Context:width(body)
     end
     return str.width(body.text)
         + self.inline:width(body)
+        + self.highlights:inserted(body)
         - self.conceal:get(body)
 end
 
