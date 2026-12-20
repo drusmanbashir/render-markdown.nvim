@@ -98,7 +98,7 @@ function Updater:foreign()
     if not self.signature then
         local range = env.range(self.buf, self.win, 10)
         local marks = foreign.get(self.buf, M.ns, range)
-        self.signature = foreign.signature(marks)
+        self.signature = foreign.signature(marks, foreign.rows(self.buf))
     end
     return self.signature
 end

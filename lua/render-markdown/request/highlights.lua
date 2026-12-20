@@ -1,5 +1,6 @@
 local interval = require('render-markdown.lib.interval')
 local foreign = require('render-markdown.lib.foreign')
+local str = require('render-markdown.lib.str')
 
 ---@class render.md.request.highlights.Line
 ---@field hidden boolean
@@ -90,7 +91,7 @@ function Highlights:inserted(body)
     local result = 0
     for _, insert in ipairs(self:line(body.start_row).inserts) do
         if insert.col >= body.start_col and insert.col < body.end_col then
-            result = result + foreign.width(insert.line)
+            result = result + str.line_width(insert.line)
         end
     end
     return result

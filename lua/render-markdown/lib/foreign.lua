@@ -1,11 +1,15 @@
-local str = require('render-markdown.lib.str')
-
 ---@class render.md.foreign.Mark
 ---@field row integer
 ---@field col integer
 ---@field end_col integer
 ---@field conceal? string
 ---@field line? render.md.mark.Line
+
+---Rows another plugin wants drawn below its inline text at row, col.
+---@class render.md.foreign.Rows
+---@field row integer
+---@field col integer
+---@field lines render.md.mark.Line[]
 
 ---Conceals and inline virtual text other plugins place, e.g. snacks.nvim
 ---drawing $x^2$ as an image: they change what a row shows and so its width.
@@ -47,10 +51,37 @@ function M.get(buf, ns, range)
     return result
 end
 
+---@param buf integer
+---@return table<integer, render.md.foreign.Rows[]> by row, sorted by col
+function M.rows(buf)
+    local result = {} ---@type table<integer, render.md.foreign.Rows[]>
+    local rows = require('render-markdown.state').inline_rows(buf)
+    table.sort(rows, function(a, b)
+        return a.col < b.col
+    end)
+    for _, item in ipairs(rows) do
+        result[item.row] = result[item.row] or {}
+        table.insert(result[item.row], item)
+    end
+    return result
+end
+
 ---@param marks render.md.foreign.Mark[]
+---@param rows table<integer, render.md.foreign.Rows[]>
 ---@return string
-function M.signature(marks)
+function M.signature(marks, rows)
     local parts = {} ---@type string[]
+    for row, items in pairs(rows) do
+        for _, item in ipairs(items) do
+            parts[#parts + 1] = ('%d:%d:%d:%s'):format(
+                row,
+                item.col,
+                #item.lines,
+                item.lines[1][1][1]
+            )
+        end
+    end
+    table.sort(parts)
     for _, mark in ipairs(marks) do
         local text = {} ---@type string[]
         for _, chunk in ipairs(mark.line or {}) do
@@ -65,12 +96,6 @@ function M.signature(marks)
         )
     end
     return table.concat(parts, '\n')
-end
-
----@param line? render.md.mark.Line
----@return integer
-function M.width(line)
-    return str.line_width(line)
 end
 
 return M
