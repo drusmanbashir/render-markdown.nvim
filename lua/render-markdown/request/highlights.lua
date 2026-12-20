@@ -1,5 +1,5 @@
 local interval = require('render-markdown.lib.interval')
-local str = require('render-markdown.lib.str')
+local foreign = require('render-markdown.lib.foreign')
 
 ---@class render.md.request.highlights.Line
 ---@field hidden boolean
@@ -90,7 +90,7 @@ function Highlights:inserted(body)
     local result = 0
     for _, insert in ipairs(self:line(body.start_row).inserts) do
         if insert.col >= body.start_col and insert.col < body.end_col then
-            result = result + str.line_width(insert.line)
+            result = result + foreign.width(insert.line)
         end
     end
     return result
@@ -105,8 +105,10 @@ function Highlights.coalesce_conceals(conceals)
     result[#result + 1] = conceals[1]
     for i = 2, #conceals do
         local conceal, last = conceals[i], result[#result]
-        if conceal[1] <= last[2] then
+        if conceal[1] < last[2] then
             last[2] = math.max(last[2], conceal[2])
+        elseif conceal[1] == last[2] then
+            last[2] = conceal[2]
             last.replacement = last.replacement .. conceal.replacement
             last.blocks = last.blocks + conceal.blocks
         else
@@ -146,40 +148,25 @@ function Highlights:compute()
     end)
 end
 
----Conceals and inline virtual text that other plugins place change what a row
----shows, e.g. snacks.nvim replacing $x^2$ with an image, so widths computed
----from the text alone misalign tables.
 ---@private
 function Highlights:extmarks()
     local ns = require('render-markdown.core.ui').ns
     for _, range in ipairs(self.view:rows()) do
-        local extmarks = vim.api.nvim_buf_get_extmarks(
-            self.buf,
-            -1,
-            { range[1], 0 },
-            { range[2], -1 },
-            { details = true }
-        )
-        for _, extmark in ipairs(extmarks) do
-            local row, col = extmark[2], extmark[3]
-            local details = extmark[4] or {}
-            if details.ns_id ~= ns then
-                local end_row = details.end_row or row
-                if details.conceal and end_row == row then
-                    self:add(row, {
-                        conceal = {
-                            col,
-                            details.end_col or col,
-                            replacement = details.conceal,
-                            blocks = 1,
-                        },
-                    })
-                end
-                if details.virt_text_pos == 'inline' and details.virt_text then
-                    self:add(row, {
-                        insert = { col = col, line = details.virt_text },
-                    })
-                end
+        for _, mark in ipairs(foreign.get(self.buf, ns, range)) do
+            if mark.conceal then
+                self:add(mark.row, {
+                    conceal = {
+                        mark.col,
+                        mark.end_col,
+                        replacement = mark.conceal,
+                        blocks = 1,
+                    },
+                })
+            end
+            if mark.line then
+                self:add(mark.row, {
+                    insert = { col = mark.col, line = mark.line },
+                })
             end
         end
     end

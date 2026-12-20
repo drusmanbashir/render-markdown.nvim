@@ -8,6 +8,7 @@ local replacements = require('render-markdown.lib.replacements')
 ---@field private marks render.md.Extmark[]
 ---@field private generated render.md.Extmark[]
 ---@field private tick integer?
+---@field private foreign string?
 ---@field n integer
 local Decorator = {}
 Decorator.__index = Decorator
@@ -30,9 +31,10 @@ function Decorator:initial()
     return self.tick == nil
 end
 
+---@param foreign string other plugins' marks on the visible rows
 ---@return boolean
-function Decorator:changed()
-    return self.tick ~= self:get_tick()
+function Decorator:changed(foreign)
+    return self.tick ~= self:get_tick() or self.foreign ~= foreign
 end
 
 ---@return render.md.Extmark[]
@@ -44,9 +46,11 @@ function Decorator:get()
 end
 
 ---@param marks render.md.Extmark[]
-function Decorator:set(marks)
+---@param foreign string
+function Decorator:set(marks, foreign)
     self.marks = marks
     self.tick = self:get_tick()
+    self.foreign = foreign
     self.n = self.n + 1
 end
 
